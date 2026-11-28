@@ -2,6 +2,14 @@ import Foundation
 
 /// Turns one Title into one MKV file by remuxing its original streams.
 public enum Extraction {
+  /// Whether an Extraction can create its output file in `folder`.
+  ///
+  /// False for a folder that doesn't exist and for one on a read-only volume, such as a Disc, so
+  /// a caller can refuse it before the Extraction fails at its first write.
+  public static func canSave(into folder: URL) -> Bool {
+    FileManager.default.isWritableFile(atPath: folder.path)
+  }
+
   /// Extracts a Title's video and first AC-3 Track into an MKV file at `destination`,
   /// replacing any file already there.
   ///
