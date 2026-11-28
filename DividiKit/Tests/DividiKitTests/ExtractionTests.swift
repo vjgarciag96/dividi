@@ -116,3 +116,26 @@ private func contents(of directory: URL) throws -> Set<String> {
     #expect(try contents(of: directory) == before, "no temporary file should remain")
   }
 }
+
+@Test func aFolderCanBeSavedIntoWhenItsFilesCanBeCreated() throws {
+  try withTemporaryDirectory { directory in
+    #expect(Extraction.canSave(into: directory))
+  }
+}
+
+@Test func aFolderThatIsReadOnlyCannotBeSavedInto() throws {
+  try withTemporaryDirectory { directory in
+    try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: directory.path)
+    defer {
+      try? FileManager.default.setAttributes(
+        [.posixPermissions: 0o755], ofItemAtPath: directory.path)
+    }
+    #expect(!Extraction.canSave(into: directory))
+  }
+}
+
+@Test func aFolderThatDoesNotExistCannotBeSavedInto() throws {
+  try withTemporaryDirectory { directory in
+    #expect(!Extraction.canSave(into: directory.appendingPathComponent("missing")))
+  }
+}

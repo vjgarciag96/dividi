@@ -113,6 +113,10 @@ struct ContentView: View {
     let panel = NSSavePanel()
     panel.allowedContentTypes = [UTType(filenameExtension: "mkv") ?? .movie]
     panel.nameFieldStringValue = "Title \(title.number).mkv"
+    // The panel would otherwise open in the folder last opened, which is the Disc itself.
+    panel.directoryURL = FileManager.default.urls(for: .moviesDirectory, in: .userDomainMask).first
+    let delegate = WritableFoldersOnly()
+    panel.delegate = delegate
     guard panel.runModal() == .OK, let destination = panel.url else { return }
 
     extraction = .running(title: title.number, read: 0)
@@ -155,6 +159,21 @@ struct ContentView: View {
       } catch {
         phase = .failed(error.localizedDescription)
       }
+    }
+  }
+}
+
+/// Keeps the save panel from accepting a folder an Extraction can't write into, such as the Disc.
+private final class WritableFoldersOnly: NSObject, NSOpenSavePanelDelegate {
+  func panel(_ sender: Any, validate url: URL) throws {
+    let folder = url.deletingLastPathComponent()
+    guard Extraction.canSave(into: folder) else {
+      throw CocoaError(
+        .fileWriteVolumeReadOnly,
+        userInfo: [
+          NSLocalizedDescriptionKey: String(
+            localized: "“\(folder.lastPathComponent)” can't be saved into. Choose another folder.")
+        ])
     }
   }
 }
